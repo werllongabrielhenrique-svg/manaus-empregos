@@ -61,6 +61,23 @@
     </div>
 
     <script>
+        async function verificarAcessoAdmin() {
+            try {
+                const resposta = await fetch('/admin/session');
+                const dados = await resposta.json();
+
+                if (dados.autenticado) {
+                    document.getElementById('painel-cadastro').style.display = 'block';
+                } else {
+                    window.location.href = 'admin.html?next=admin-cadastrar.html';
+                }
+            } catch {
+                window.location.href = 'admin.html?next=admin-cadastrar.html';
+            }
+        }
+
+        verificarAcessoAdmin();
+
         async function publicarDireto(event) {
             event.preventDefault();
 
@@ -85,8 +102,11 @@
                 if (resposta.ok) {
                     alert('🚀 Vaga publicada diretamente no ar com sucesso!');
                     window.location.href = 'admin.html';
+                } else if (resposta.status === 401) {
+                    window.location.href = 'admin.html?next=admin-cadastrar.html';
                 } else {
-                    alert('Erro ao publicar vaga.');
+                    const erro = await resposta.json();
+                    alert(erro.erro || 'Erro ao publicar vaga.');
                 }
             } catch (erro) {
                 console.error('Erro:', erro);

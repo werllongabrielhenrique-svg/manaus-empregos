@@ -3,6 +3,7 @@ const mysql = require('mysql2');
 const cors = require('cors');
 const path = require('path');
 const nodemailer = require('nodemailer');
+const crypto = require('crypto');
 
 const app = express();
 app.use(express.static(path.join(__dirname)));
@@ -83,7 +84,7 @@ app.get('/vagas', (req, res) => {
 });
 
 // Rota para cadastrar uma nova vaga no formato editorial
-app.post('/vagas', (req, res) => {
+app.post('/vagas', exigirAdmin, (req, res) => {
     const { titulo, empresa, localizacao, salario, email_contato, introducao, requisitos, atividades } = req.body;
     
     // Incluímos a coluna 'descricao' recebendo a introdução para satisfazer o banco antigo
@@ -161,7 +162,7 @@ app.post('/solicitar-vaga', (req, res) => {
 });
 
 // Rota para EDITAR uma vaga existente (Update)
-app.put('/vagas/:id', (req, res) => {
+app.put('/vagas/:id', exigirAdmin, (req, res) => {
     const id = req.params.id;
     const { titulo, empresa, localizacao, salario, email_contato, introducao, requisitos, atividades } = req.body;
 
@@ -178,7 +179,7 @@ app.put('/vagas/:id', (req, res) => {
 });
 
 // Rota para EXCLUIR uma vaga (Delete)
-app.delete('/vagas/:id', (req, res) => {
+app.delete('/vagas/:id', exigirAdmin, (req, res) => {
     const id = req.params.id;
     const sql = 'DELETE FROM vagas WHERE id = ?';
     
@@ -206,6 +207,89 @@ app.get('/vagas/:id', (req, res) => {
         }
         res.json(results[0]);
     });
+});
+
+// ==================
+// AUTENTICAÇÃO ADMIN
+// ==================
+const ADMIN_USER = process.env.ADMIN_USER || 'admin';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+const SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || ADMIN_PASSWORD || 'altere-esta-chave-em-producao';
+const COOKIE_NAME = 'emprega_admin_session';
+
+function criarTokenAdmin() {
+    const expiracao = Date.now() + (8 * 60 * 60 * 1000);
+    const conteudo = `admin:${expiracao}`;
+    const assinatura = crypto.createHmac('sha256', SESSION_SECRET).update(conteudo).digest('hex');
+    return `${conteudo}:${assinatura}`;
+}
+
+function validarTokenAdmin(token) {
+    if (!token) return false;
+
+    const partes = token.split(':');
+    if (partes.length !== 3) return false;
+
+    const conteudo = `${partes[0]}:${partes[1]}`;
+    const assinaturaEsperada = crypto.createHmac('sha256', SESSION_SECRET).update(conteudo).digest('hex');
+
+    try {
+        const assinaturaValida = crypto.timingSafeEqual(
+            Buffer.from(partes[2], 'hex'),
+            Buffer.from(assinaturaEsperada, 'hex')
+        );
+        return assinaturaValida && Number(partes[1]) > Date.now();
+    } catch {
+        return false;
+    }
+}
+
+function lerCookie(req, nome) {
+    const cookies = req.headers.cookie;
+    if (!cookies) return null;
+
+    const item = cookies.split(';').map(valor => valor.trim()).find(valor => valor.startsWith(`${nome}=`));
+    return item ? decodeURIComponent(item.split('=').slice(1).join('=')) : null;
+}
+
+function exigirAdmin(req, res, next) {
+    const token = lerCookie(req, COOKIE_NAME);
+    if (!validarTokenAdmin(token)) {
+        return res.status(401).json({ erro: 'Acesso administrativo não autorizado.' });
+    }
+    next();
+}
+
+app.post('/admin/login', (req, res) => {
+    if (!ADMIN_PASSWORD) {
+        return res.status(503).json({ erro: 'O acesso administrativo ainda não foi configurado no servidor.' });
+    }
+
+    const usuario = String(req.body?.usuario || '');
+    const senha = String(req.body?.senha || '');
+
+    const usuarioValido = usuario === ADMIN_USER;
+    const senhaHash = crypto.createHash('sha256').update(senha).digest();
+    const senhaEsperadaHash = crypto.createHash('sha256').update(ADMIN_PASSWORD).digest();
+    const senhaValida = crypto.timingSafeEqual(senhaHash, senhaEsperadaHash);
+
+    if (!usuarioValido || !senhaValida) {
+        return res.status(401).json({ erro: 'Usuário ou senha incorretos.' });
+    }
+
+    const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+    res.setHeader('Set-Cookie', `${COOKIE_NAME}=${encodeURIComponent(criarTokenAdmin())}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${8 * 60 * 60}${secure}`);
+    res.json({ mensagem: 'Login realizado com sucesso.' });
+});
+
+app.post('/admin/logout', (req, res) => {
+    res.setHeader('Set-Cookie', `${COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Strict; Max-Age=0`);
+    res.json({ mensagem: 'Logout realizado.' });
+});
+
+app.get('/admin/session', (req, res) => {
+    const token = lerCookie(req, COOKIE_NAME);
+    res.json({ autenticado: validarTokenAdmin(token) });
 });
 
 // Liga o servidor (Porta dinâmica para o Railway ou padrão 3000 local)

@@ -29,19 +29,44 @@
         .form-group { margin-bottom: 15px; }
         .form-group label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 13px; }
         .form-group input, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; }
+
+        /* Estilos da Tela de Login */
+        .login-overlay { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #003b80, #0056b3); padding: 20px; }
+        .login-card { width: 100%; max-width: 390px; background: white; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.25); padding: 32px; }
+        .login-card h2 { display: block; text-align: center; border: none; margin-bottom: 8px; }
+        .login-card p { text-align: center; color: #666; margin-bottom: 24px; }
+        .login-card input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; margin-bottom: 12px; }
+        .login-card button { width: 100%; padding: 12px; }
+        #login-erro { min-height: 20px; color: #dc3545; text-align: center; margin-top: 10px; font-size: 14px; }
+        #painel-admin { display: none; }
     </style>
 </head>
 <body>
+
+    <!-- Tela de Login -->
+    <div id="tela-login" class="login-overlay">
+        <form id="form-login" class="login-card">
+            <h2>Área Administrativa</h2>
+            <p>Emprega Brasil</p>
+            <input id="login-usuario" type="text" autocomplete="username" placeholder="Usuário" required>
+            <input id="login-senha" type="password" autocomplete="current-password" placeholder="Senha" required>
+            <button type="submit" class="btn btn-primary">Entrar no painel</button>
+            <div id="login-erro"></div>
+        </form>
+    </div>
 
     <header>
         <h1>Painel do Administrador</h1>
         <p>Gerenciamento e Edição de Vagas do Portal</p>
     </header>
 
-    <div class="container">
+    <div class="container" id="painel-admin">
         <h2>
             Vagas Publicadas no Portal
-            <a href="admin-cadastrar.html" class="btn btn-success">+ Publicar Direto</a>
+            <div style="display:flex; gap:8px;">
+                <a href="admin-cadastrar.html" class="btn btn-success">+ Publicar Direto</a>
+                <button type="button" class="btn btn-danger" onclick="sairPainel()">Sair</button>
+            </div>
         </h2>
         
         <table>
@@ -169,7 +194,7 @@
             };
 
             try {
-                const resposta = await fetch('/vagas', {
+                const resposta = await fetch(`/vagas/${id}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(dadosAtualizados)
@@ -203,7 +228,92 @@
             }
         }
 
-        window.onload = carregarVagasAdmin;
+        async function fazerLogin(event) {
+            event.preventDefault();
+            const usuario = document.getElementById('login-usuario').value;
+            const senha = document.getElementById('login-senha').value;
+            const erroDiv = document.getElementById('login-erro');
+
+            if (!usuario || !senha) {
+                erroDiv.innerText = 'Por favor, preencha todos os campos.';
+                return;
+            }
+
+            try {
+                const resposta = await fetch('/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usuario, senha })
+                });
+
+                if (resposta.ok) {
+                    const dados = await resposta.json();
+                    sessionStorage.setItem('token', dados.token);
+                    document.getElementById('tela-login').style.display = 'none';
+                    document.getElementById('painel-admin').style.display = 'block';
+                    carregarVagasAdmin();
+                } else {
+                    const erro = await resposta.json();
+                    erroDiv.innerText = erro.mensagem || 'Usuário ou senha inválidos.';
+                }
+            } catch (erro) {
+                console.error('Erro no login:', erro);
+                erroDiv.innerText = 'Erro ao realizar login. Tente novamente mais tarde.';
+            }
+        }
+
+        async function verificarSessao() {
+            try {
+                const resposta = await fetch('/admin/session');
+                const dados = await resposta.json();
+
+                if (dados.autenticado) {
+                    document.getElementById('tela-login').style.display = 'none';
+                    document.getElementById('painel-admin').style.display = 'block';
+                    carregarVagasAdmin();
+                }
+            } catch (erro) {
+                console.error('Erro ao verificar sessão:', erro);
+            }
+        }
+
+        document.getElementById('form-login').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const erro = document.getElementById('login-erro');
+            erro.textContent = 'Entrando...';
+
+            try {
+                const resposta = await fetch('/admin/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        usuario: document.getElementById('login-usuario').value,
+                        senha: document.getElementById('login-senha').value
+                    })
+                });
+                const dados = await resposta.json();
+
+                if (resposta.ok) {
+                    document.getElementById('tela-login').style.display = 'none';
+                    document.getElementById('painel-admin').style.display = 'block';
+                    document.getElementById('form-login').reset();
+                    carregarVagasAdmin();
+                } else {
+                    erro.textContent = dados.erro || 'Não foi possível entrar.';
+                }
+            } catch {
+                erro.textContent = 'Erro de conexão com o servidor.';
+            }
+        });
+
+        async function sairPainel() {
+            await fetch('/admin/logout', { method: 'POST' });
+            window.location.reload();
+        }
+
+        window.onload = null;
+
+        verificarSessao();
     </script>
 </body>
 </html>
