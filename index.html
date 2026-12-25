@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manaus Empregos - O Seu Portal de Vagas</title>
+    <title>Emprega Brasil - O Seu Portal de Vagas</title>
     <style>
         :root {
             --primary-color: #0056b3; 
@@ -178,8 +178,8 @@
 <body>
 
     <header>
-        <h1>Manaus Empregos Premium</h1>
-        <p>A ponte definitiva entre os melhores talentos e empresas do Amazonas.</p>
+        <h1>Emprega Brasil</h1>
+        <p>A ponte definitiva entre talentos e empresas de todo o Brasil.</p>
     </header>
 
     <nav class="navbar">
@@ -310,7 +310,7 @@ async function carregarVagas(termoBusca = '') {
                         <span class="job-company">${vaga.empresa}</span>
                     </div>
                     <div class="job-meta">
-                        <span>📍 ${vaga.localizacao || 'Manaus, AM'}</span>
+                        <span>📍 ${vaga.localizacao || 'Local não informado'}</span>
                         <span>💰 ${salario}</span>
                         <span>📅 Publicado em: ${new Date(vaga.data_publicacao).toLocaleDateString('pt-BR')}</span>
                     </div>

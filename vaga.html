@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Detalhes da Vaga - Manaus Empregos</title>
+    <title>Detalhes da Vaga - Emprega Brasil</title>
     <style>
         :root { --primary-color: #0056b3; --text-color: #333; --bg-color: #f0f2f5; }
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
@@ -115,8 +115,8 @@
 <body>
 
     <header>
-        <h1>Manaus Empregos Premium</h1>
-        <p>O seu portal oficial de oportunidades no Amazonas.</p>
+        <h1>Emprega Brasil</h1>
+        <p>O seu portal oficial de oportunidades no Brasil.</p>
     </header>
 
     <nav class="navbar">
@@ -194,7 +194,7 @@
                     <article class="artigo-vaga">
                         <h1 class="artigo-titulo">${vaga.titulo}</h1>
                         <div class="artigo-meta">
-                            Por <strong>Redação Manaus Empregos</strong> • Publicado em ${dataFormatada} • Empresa: <strong>${vaga.empresa}</strong>
+                            Por <strong>Redação Emprega Brasil</strong> • Publicado em ${dataFormatada} • Empresa: <strong>${vaga.empresa}</strong>
                         </div>
 
                         <div class="artigo-secao">
@@ -243,7 +243,7 @@
                 `;
 
                 document.getElementById('conteudo-artigo').innerHTML = htmlArtigo;
-                document.title = `${vaga.titulo} - Manaus Empregos`;
+                document.title = `${vaga.titulo} - Emprega Brasil`;
 
             } catch (erro) {
                 console.error('Erro:', erro);

@@ -36,7 +36,7 @@ db.getConnection((erro, connection) => {
             id INT AUTO_INCREMENT PRIMARY KEY,
             titulo VARCHAR(255) NOT NULL,
             empresa VARCHAR(255) NOT NULL,
-            localizacao VARCHAR(255) DEFAULT 'Manaus, AM',
+            localizacao VARCHAR(255) DEFAULT 'Brasil',
             salario VARCHAR(255),
             email_contato VARCHAR(255),
             introducao TEXT,
@@ -93,7 +93,7 @@ app.post('/vagas', (req, res) => {
     const valores = [
         titulo, 
         empresa, 
-        localizacao || 'Manaus, AM', 
+        localizacao || 'Brasil', 
         salario || null, 
         email_contato, 
         introducao, 
@@ -128,7 +128,7 @@ app.post('/contato', (req, res) => {
         from: email,
         to: 'techcontato777@gmail.com',
         subject: `[Portal Vagas] Nova mensagem de: ${nome} (${assunto})`,
-        text: `Você recebeu uma nova mensagem pelo site Manaus Empregos:\n\nNome: ${nome}\nE-mail de Contato: ${email}\nAssunto: ${assunto}\n\nMensagem:\n${mensagem}`
+        text: `Você recebeu uma nova mensagem pelo site Emprega Brasil:\n\nNome: ${nome}\nE-mail de Contato: ${email}\nAssunto: ${assunto}\n\nMensagem:\n${mensagem}`
     };
 
     transporter.sendMail(mailOptions, (error, info) => {
