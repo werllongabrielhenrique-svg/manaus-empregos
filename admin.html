@@ -85,16 +85,6 @@
         </table>
     </div>
 
-    <!-- Modal de Edição -->
-    <div id="modal-edicao">
-        <div class="modal-conteudo">
-            <h3 style="margin-bottom: 15px; color: var(--primary-color);">Editar Vaga</h3>
-            <form id="form-editar" onsubmit="salvarEdicao(event)">
-                <input type="hidden" id="edit-id">
-                <div class="form-group">
-                    <label>Título:</label>
-                    <input type="text" id="edit-titulo" required>
-                </div>
                 <div class="form-group">
                     <label>Empresa:</label>
                     <input type="text" id="edit-empresa" required>
@@ -268,6 +258,12 @@
                 const dados = await resposta.json();
 
                 if (dados.autenticado) {
+                    const parametros = new URLSearchParams(window.location.search);
+                    const destino = parametros.get('next');
+                    if (destino === 'admin-cadastrar.html') {
+                        window.location.href = 'admin-cadastrar.html';
+                        return;
+                    }
                     document.getElementById('tela-login').style.display = 'none';
                     document.getElementById('painel-admin').style.display = 'block';
                     carregarVagasAdmin();
@@ -294,6 +290,12 @@
                 const dados = await resposta.json();
 
                 if (resposta.ok) {
+                    const parametros = new URLSearchParams(window.location.search);
+                    const destino = parametros.get('next');
+                    if (destino === 'admin-cadastrar.html') {
+                        window.location.href = 'admin-cadastrar.html';
+                        return;
+                    }
                     document.getElementById('tela-login').style.display = 'none';
                     document.getElementById('painel-admin').style.display = 'block';
                     document.getElementById('form-login').reset();
