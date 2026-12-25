@@ -230,7 +230,7 @@
             }
 
             try {
-                const resposta = await fetch('/login', {
+                const resposta = await fetch('/admin/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ usuario, senha })
@@ -252,27 +252,6 @@
             }
         }
 
-        async function verificarSessao() {
-            try {
-                const resposta = await fetch('/admin/session');
-                const dados = await resposta.json();
-
-                if (dados.autenticado) {
-                    const parametros = new URLSearchParams(window.location.search);
-                    const destino = parametros.get('next');
-                    if (destino === 'admin-cadastrar.html') {
-                        window.location.href = 'admin-cadastrar.html';
-                        return;
-                    }
-                    document.getElementById('tela-login').style.display = 'none';
-                    document.getElementById('painel-admin').style.display = 'block';
-                    carregarVagasAdmin();
-                }
-            } catch (erro) {
-                console.error('Erro ao verificar sessão:', erro);
-            }
-        }
-
         document.getElementById('form-login').addEventListener('submit', async function(event) {
             event.preventDefault();
             const erro = document.getElementById('login-erro');
@@ -290,12 +269,6 @@
                 const dados = await resposta.json();
 
                 if (resposta.ok) {
-                    const parametros = new URLSearchParams(window.location.search);
-                    const destino = parametros.get('next');
-                    if (destino === 'admin-cadastrar.html') {
-                        window.location.href = 'admin-cadastrar.html';
-                        return;
-                    }
                     document.getElementById('tela-login').style.display = 'none';
                     document.getElementById('painel-admin').style.display = 'block';
                     document.getElementById('form-login').reset();

@@ -15,6 +15,11 @@
         .form-group input, .form-group textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; }
         .btn { padding: 12px 20px; border-radius: 5px; font-weight: bold; cursor: pointer; text-decoration: none; border: none; font-size: 16px; width: 100%; }
         .btn-success { background-color: var(--success-color); color: white; }
+        #login-admin { display: none; position: fixed; inset: 0; z-index: 2000; align-items: center; justify-content: center; background: linear-gradient(135deg, #003b80, #0056b3); padding: 20px; }
+        .login-card { width: 100%; max-width: 390px; background: white; padding: 32px; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+        .login-card h2 { text-align: center; }
+        .login-card input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; margin-bottom: 12px; }
+        #login-erro { min-height: 20px; color: #dc3545; text-align: center; margin-top: 10px; }
     </style>
 </head>
 <body>
@@ -60,6 +65,17 @@
         <a href="admin.html" style="display: block; text-align: center; color: #555; text-decoration: none; font-weight: bold;">← Voltar para o Painel</a>
     </div>
 
+    <div id="login-admin">
+        <form id="form-login-admin" class="login-card">
+            <h2>Acesso Administrativo</h2>
+            <p style="text-align:center; color:#666; margin:8px 0 20px;">Emprega Brasil</p>
+            <input id="login-usuario" type="text" autocomplete="username" placeholder="Usuário" required>
+            <input id="login-senha" type="password" autocomplete="current-password" placeholder="Senha" required>
+            <button type="submit" class="btn btn-success">Entrar</button>
+            <div id="login-erro"></div>
+        </form>
+    </div>
+
     <script>
         async function verificarAcessoAdmin() {
             try {
@@ -67,16 +83,45 @@
                 const dados = await resposta.json();
 
                 if (dados.autenticado) {
+                    document.getElementById('login-admin').style.display = 'none';
                     document.getElementById('painel-cadastro').style.display = 'block';
                 } else {
-                    window.location.href = 'admin.html?next=admin-cadastrar.html';
+                    document.getElementById('login-admin').style.display = 'flex';
+                    document.getElementById('painel-cadastro').style.display = 'none';
                 }
             } catch {
-                window.location.href = 'admin.html?next=admin-cadastrar.html';
+                document.getElementById('login-admin').style.display = 'flex';
             }
         }
 
-        verificarAcessoAdmin();
+        document.getElementById('form-login-admin').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const erro = document.getElementById('login-erro');
+            erro.textContent = 'Entrando...';
+
+            try {
+                const resposta = await fetch('/admin/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        usuario: document.getElementById('login-usuario').value,
+                        senha: document.getElementById('login-senha').value
+                    })
+                });
+                const dados = await resposta.json();
+
+                if (resposta.ok) {
+                    erro.textContent = '';
+                    document.getElementById('login-admin').style.display = 'none';
+                    document.getElementById('painel-cadastro').style.display = 'block';
+                    document.getElementById('form-login-admin').reset();
+                } else {
+                    erro.textContent = dados.erro || 'Usuário ou senha incorretos.';
+                }
+            } catch {
+                erro.textContent = 'Erro de conexão com o servidor.';
+            }
+        });
 
         async function publicarDireto(event) {
             event.preventDefault();
@@ -103,7 +148,8 @@
                     alert('🚀 Vaga publicada diretamente no ar com sucesso!');
                     window.location.href = 'admin.html';
                 } else if (resposta.status === 401) {
-                    window.location.href = 'admin.html?next=admin-cadastrar.html';
+                    document.getElementById('painel-cadastro').style.display = 'none';
+                    document.getElementById('login-admin').style.display = 'flex';
                 } else {
                     const erro = await resposta.json();
                     alert(erro.erro || 'Erro ao publicar vaga.');
@@ -113,6 +159,8 @@
                 alert('Erro de conexão com o servidor.');
             }
         }
+
+        verificarAcessoAdmin();
     </script>
 </body>
 </html>
